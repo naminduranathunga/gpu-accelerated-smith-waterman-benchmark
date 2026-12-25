@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Data Structures Work</title>
+    <meta name="description" content="Visual guide explaining how common data structures work with interactive diagrams.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #22223a;
+            --accent-1: #6c63ff;
+            --accent-2: #e94560;
+            --accent-3: #00d2ff;
+            --accent-4: #43e97b;
+            --accent-5: #f7971e;
+            --accent-6: #a855f7;
+            --text-primary: #e8e8f0;
+            --text-secondary: #9898b0;
+            --border: rgba(108, 99, 255, 0.2);
+            --glow: rgba(108, 99, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .bg-animation .circle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.12;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .bg-animation .circle:nth-child(1) {
+            width: 500px; height: 500px;
+            background: var(--accent-1);
+            top: -100px; left: -100px;
+            animation-delay: 0s;
+        }
+
+        .bg-animation .circle:nth-child(2) {
+            width: 400px; height: 400px;
+            background: var(--accent-2);
+            bottom: -50px; right: -50px;
+            animation-delay: -5s;
+        }
+
+        .bg-animation .circle:nth-child(3) {
+            width: 300px; height: 300px;
+            background: var(--accent-3);
+            top: 50%; left: 50%;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -50px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-3), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px 20px;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .nav-bar a {
+            padding: 8px 18px;
+            border-radius: 20px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-bar a:hover {
+            color: var(--text-primary);
+            background: var(--glow);
+            border-color: var(--accent-1);
+        }
+
+        /* Main Content */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        /* Section Card */
+        .ds-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 40px;
+            margin-bottom: 40px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ds-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 4px;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .ds-section:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .ds-section h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ds-section h2 .icon {
+            font-size: 1.5rem;
+        }
+
+        .ds-section .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+
+        /* Accent colors per section */
+        #array::before { background: linear-gradient(90deg, var(--accent-1), var(--accent-3)); }
+        #array h2 { color: var(--accent-3); }
+
+        #linked-list::before { background: linear-gradient(90deg, var(--accent-4), #38f9d7); }
+        #linked-list h2 { color: var(--accent-4); }
+
+        #stack::before { background: linear-gradient(90deg, var(--accent-2), #ff6b6b); }
+        #stack h2 { color: var(--accent-2); }
+
+        #queue::before { background: linear-gradient(90deg, var(--accent-5), #ffd200); }
+        #queue h2 { color: var(--accent-5); }
+
+        #tree::before { background: linear-gradient(90deg, var(--accent-6), #ec4899); }
+        #tree h2 { color: var(--accent-6); }
+
+        #hash-table::before { background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); }
+        #hash-table h2 { color: var(--accent-1); }
+
+        /* Diagram Containers */
+        .diagram {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 14px;
+            padding: 30px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0;
+            min-height: 100px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        /* Array Diagram */
+        .array-cell {
+            width: 64px;
+            height: 64px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--accent-3);
+            background: rgba(0, 210, 255, 0.08);
+            font-weight: 600;
+            font-size: 1.1rem;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .array-cell:hover {
+            background: rgba(0, 210, 255, 0.2);
+            transform: scale(1.08);
+            z-index: 2;
+        }
+
+        .array-cell .index {
+            position: absolute;
+            bottom: -24px;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Linked List Diagram */
+        .ll-node {
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        .ll-box {
+            display: flex;
+            border: 2px solid var(--accent-4);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .ll-box:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(67, 233, 123, 0.2);
+        }
+
+        .ll-data {
+            padding: 12px 16px;
+            background: rgba(67, 233, 123, 0.1);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .ll-ptr {
+            padding: 12px 10px;
+            background: rgba(67, 233, 123, 0.05);
+            border-left: 1px solid rgba(67, 233, 123, 0.3);
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+        }
+
+        .ll-arrow {
+            color: var(--accent-4);
+            font-size: 1.4rem;
+            padding: 0 6px;
+            animation: pulse-arrow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-arrow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .ll-null {
+            padding: 10px 14px;
+            border: 2px dashed rgba(67, 233, 123, 0.3);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* Stack Diagram */
+        .stack-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .stack-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .stack-item {
+            width: 140px;
+            padding: 14px;
+            text-align: center;
+            border: 2px solid var(--accent-2);
+            background: rgba(233, 69, 96, 0.08);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .stack-item:first-of-type {
+            border-radius: 10px 10px 0 0;
+        }
+
+        .stack-item:last-of-type {
+            border-radius: 0 0 10px 10px;
+        }
+
+        .stack-item:hover {
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        .stack-item.top {
+            background: rgba(233, 69, 96, 0.2);
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.15);
+            position: relative;
+        }
+
+        .stack-item.top::after {
+            content: '← TOP';
+            position: absolute;
+            right: -60px;
+            font-size: 0.75rem;
+            color: var(--accent-2);
+            font-weight: 600;
+        }
+
+        .stack-bottom {
+            width: 160px;
+            height: 6px;
+            background: var(--accent-2);
+            border-radius: 0 0 4px 4px;
+            margin-top: -1px;
+        }
+
+        .stack-arrows {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 40px;
+            gap: 4px;
+        }
+
+        .stack-arrows .arr {
+            font-size: 1.6rem;
+            font-weight: 300;
+        }
+
+        .stack-arrows .arr-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Queue Diagram */
+        .queue-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .queue-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 10px;
+        }
+
+        .queue-label-item {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .queue-label-item.enqueue { color: var(--accent-5); }
+        .queue-label-item.dequeue { color: #ffd200; }
+
+        .queue-label-item .q-arrow {
+            font-size: 1.4rem;
+        }
+
+        .queue-container {
+            display: flex;
+            gap: 0;
+            align-items: center;
+        }
+
+        .queue-item {
+            width: 80px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--accent-5);
+            background: rgba(247, 151, 30, 0.08);
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .queue-item:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .queue-item:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .queue-item:hover {
+            background: rgba(247, 151, 30, 0.2);
+        }
+
+        .queue-item.front {
+            background: rgba(247, 151, 30, 0.18);
+            box-shadow: 0 0 15px rgba(247, 151, 30, 0.1);
+        }
+
+        .queue-item.rear {
+            background: rgba(255, 210, 0, 0.15);
+            border-color: #ffd200;
+        }
+
+        /* Tree Diagram - SVG */
+        .tree-svg {
+            width: 100%;
+            max-width: 500px;
+            height: 280px;
+        }
+
+        .tree-svg circle {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .tree-svg circle:hover {
+            filter: brightness(1.4);
+            r: 26;
+        }
+
+        .tree-svg text {
+            fill: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+
+        .tree-svg line {
+            stroke: rgba(168, 85, 247, 0.4);
+            stroke-width: 2;
+        }
+
+        /* Hash Table */
+        .ht-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .ht-function {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            min-width: 120px;
+        }
+
+        .ht-input {
+            padding: 10px 18px;
+            background: rgba(108, 99, 255, 0.15);
+            border: 1px solid var(--accent-1);
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .ht-hash-box {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, rgba(108, 99, 255, 0.2), rgba(233, 69, 96, 0.2));
+            border: 1px solid rgba(108, 99, 255, 0.4);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            color: var(--accent-3);
+            font-weight: 500;
+        }
+
+        .ht-arrow-down {
+            color: var(--accent-1);
+            font-size: 1.2rem;
+        }
+
+        .ht-table {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ht-row {
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        .ht-index {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(108, 99, 255, 0.12);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-radius: 6px 0 0 6px;
+        }
+
+        .ht-value {
+            min-width: 120px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            border-left: none;
+            font-size: 0.85rem;
+            border-radius: 0 6px 6px 0;
+            transition: all 0.3s ease;
+        }
+
+        .ht-value.filled {
+            background: rgba(108, 99, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .ht-value.empty {
+            color: var(--text-secondary);
+            font-style: italic;
+            opacity: 0.5;
+        }
+
+        .ht-value:hover {
+            background: rgba(108, 99, 255, 0.15);
+        }
+
+        /* Info boxes */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .info-box .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .info-box .value {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .info-box .value.good { color: var(--accent-4); }
+        .info-box .value.mid { color: var(--accent-5); }
+        .info-box .value.bad { color: var(--accent-2); }
+
+        /* Description text */
+        .desc {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            line-height: 1.7;
+            margin-top: 16px;
+        }
+
+        .desc strong {
+            color: var(--text-primary);
+        }
+
+        /* Operations list */
+        .ops-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .op-tag {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        .op-tag.o1 { border-color: var(--accent-4); color: var(--accent-4); background: rgba(67, 233, 123, 0.06); }
+        .op-tag.on { border-color: var(--accent-2); color: var(--accent-2); background: rgba(233, 69, 96, 0.06); }
+        .op-tag.ologn { border-color: var(--accent-5); color: var(--accent-5); background: rgba(247, 151, 30, 0.06); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            header h1 { font-size: 2rem; }
+            .ds-section { padding: 24px; }
+            .diagram { padding: 20px; overflow-x: auto; }
+            .nav-bar a { padding: 6px 12px; font-size: 0.75rem; }
+        }
+
+        /* Scroll animation */
+        .ds-section {
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .ds-section:nth-child(1) { animation-delay: 0.1s; }
+        .ds-section:nth-child(2) { animation-delay: 0.2s; }
+        .ds-section:nth-child(3) { animation-delay: 0.3s; }
+        .ds-section:nth-child(4) { animation-delay: 0.4s; }
+        .ds-section:nth-child(5) { animation-delay: 0.5s; }
+        .ds-section:nth-child(6) { animation-delay: 0.6s; }
+
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Animation -->
+    <div class="bg-animation">
+        <div class="circle"></div>
+        <div class="circle"></div>
+        <div class="circle"></div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <h1>How Data Structures Work</h1>
+        <p>A visual guide to understanding the fundamental building blocks of computer science</p>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-bar">
+        <a href="#array">Array</a>
+        <a href="#linked-list">Linked List</a>
+        <a href="#stack">Stack</a>
+        <a href="#queue">Queue</a>
+        <a href="#tree">Binary Tree</a>
+        <a href="#hash-table">Hash Table</a>
+    </nav>
+
+    <div class="container">
+
+        <!-- ====== ARRAY ====== -->
+        <section class="ds-section" id="array">
+            <h2><span class="icon">📦</span> Array</h2>
+            <p class="subtitle">Contiguous block of memory with indexed access</p>
+
+            <div class="diagram">
+                <div class="array-cell"><span>10</span><span class="index">0</span></div>
+                <div class="array-cell"><span>25</span><span class="index">1</span></div>
+                <div class="array-cell"><span>37</span><span class="index">2</span></div>
+                <div class="array-cell"><span>42</span><span class="index">3</span></div>
+                <div class="array-cell"><span>58</span><span class="index">4</span></div>
+                <div class="array-cell"><span>63</span><span class="index">5</span></div>
+                <div class="array-cell"><span>79</span><span class="index">6</span></div>
+            </div>
+
+            <p class="desc">
+                An <strong>Array</strong> stores elements in <strong>contiguous memory locations</strong>.
+                Each element is accessed directly by its <strong>index</strong>, making read operations extremely fast.
+                However, inserting or deleting elements in the middle requires shifting all subsequent elements.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Access</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value bad">O(n)</div></div>
+                <div class="info-box"><div class="label">Insert</div><div class="value bad">O(n)</div></div>
+                <div class="info-box"><div class="label">Delete</div><div class="value bad">O(n)</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag o1">Access by Index — O(1)</span>
+                <span class="op-tag on">Insert / Delete — O(n)</span>
+            </div>
+        </section>
+
+        <!-- ====== LINKED LIST ====== -->
+        <section class="ds-section" id="linked-list">
+            <h2><span class="icon">🔗</span> Linked List</h2>
+            <p class="subtitle">Chain of nodes connected by pointers</p>
+
+            <div class="diagram">
+                <div class="ll-node">
+                    <div class="ll-box"><div class="ll-data">10</div><div class="ll-ptr">●→</div></div>
+                    <span class="ll-arrow">→</span>
+                </div>
+                <div class="ll-node">
+                    <div class="ll-box"><div class="ll-data">25</div><div class="ll-ptr">●→</div></div>
+                    <span class="ll-arrow">→</span>
+                </div>
+                <div class="ll-node">
+                    <div class="ll-box"><div class="ll-data">37</div><div class="ll-ptr">●→</div></div>
+                    <span class="ll-arrow">→</span>
+                </div>
+                <div class="ll-node">
+                    <div class="ll-box"><div class="ll-data">42</div><div class="ll-ptr">●→</div></div>
+                    <span class="ll-arrow">→</span>
+                </div>
+                <div class="ll-null">NULL</div>
+            </div>
+
+            <p class="desc">
+                A <strong>Linked List</strong> consists of <strong>nodes</strong>, where each node contains
+                <strong>data</strong> and a <strong>pointer</strong> to the next node. Unlike arrays, elements are
+                <strong>not stored contiguously</strong> — they can be anywhere in memory. This makes
+                insertion and deletion efficient, but accessing an element requires traversal from the head.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Access</div><div class="value bad">O(n)</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value bad">O(n)</div></div>
+                <div class="info-box"><div class="label">Insert (head)</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Delete (head)</div><div class="value good">O(1)</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag o1">Insert/Delete at Head — O(1)</span>
+                <span class="op-tag on">Access / Search — O(n)</span>
+            </div>
+        </section>
+
+        <!-- ====== STACK ====== -->
+        <section class="ds-section" id="stack">
+            <h2><span class="icon">📚</span> Stack</h2>
+            <p class="subtitle">Last In, First Out (LIFO) structure</p>
+
+            <div class="diagram">
+                <div class="stack-container">
+                    <div class="stack-label">Push ↓ &nbsp;&nbsp; Pop ↑</div>
+                    <div class="stack-item top">42</div>
+                    <div class="stack-item">37</div>
+                    <div class="stack-item">25</div>
+                    <div class="stack-item">10</div>
+                    <div class="stack-bottom"></div>
+                </div>
+            </div>
+
+            <p class="desc">
+                A <strong>Stack</strong> follows the <strong>LIFO (Last In, First Out)</strong> principle —
+                the last element added is the first one removed. Think of a stack of plates: you can only
+                add or remove from the <strong>top</strong>. Stacks are used in function call management,
+                undo operations, expression parsing, and backtracking algorithms.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Push</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Pop</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Peek</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value bad">O(n)</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag o1">Push / Pop / Peek — O(1)</span>
+                <span class="op-tag on">Search — O(n)</span>
+            </div>
+        </section>
+
+        <!-- ====== QUEUE ====== -->
+        <section class="ds-section" id="queue">
+            <h2><span class="icon">🚶‍♂️</span> Queue</h2>
+            <p class="subtitle">First In, First Out (FIFO) structure</p>
+
+            <div class="diagram">
+                <div class="queue-wrapper">
+                    <div class="queue-labels">
+                        <div class="queue-label-item dequeue">
+                            <span>Dequeue</span>
+                            <span class="q-arrow">←</span>
+                        </div>
+                        <div class="queue-label-item enqueue">
+                            <span>Enqueue</span>
+                            <span class="q-arrow">→</span>
+                        </div>
+                    </div>
+                    <div class="queue-container">
+                        <div class="queue-item front">10</div>
+                        <div class="queue-item">25</div>
+                        <div class="queue-item">37</div>
+                        <div class="queue-item rear">42</div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="desc">
+                A <strong>Queue</strong> follows the <strong>FIFO (First In, First Out)</strong> principle —
+                elements are added at the <strong>rear</strong> and removed from the <strong>front</strong>.
+                Like a real queue at a checkout counter, the first person in line is served first.
+                Queues are used in BFS, task scheduling, and buffering.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Enqueue</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Dequeue</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Peek</div><div class="value good">O(1)</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value bad">O(n)</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag o1">Enqueue / Dequeue / Peek — O(1)</span>
+                <span class="op-tag on">Search — O(n)</span>
+            </div>
+        </section>
+
+        <!-- ====== BINARY TREE ====== -->
+        <section class="ds-section" id="tree">
+            <h2><span class="icon">🌳</span> Binary Search Tree</h2>
+            <p class="subtitle">Hierarchical structure with sorted left/right children</p>
+
+            <div class="diagram">
+                <svg class="tree-svg" viewBox="0 0 500 280">
+                    <!-- Edges -->
+                    <line x1="250" y1="40" x2="140" y2="110"/>
+                    <line x1="250" y1="40" x2="360" y2="110"/>
+                    <line x1="140" y1="110" x2="80" y2="190"/>
+                    <line x1="140" y1="110" x2="200" y2="190"/>
+                    <line x1="360" y1="110" x2="300" y2="190"/>
+                    <line x1="360" y1="110" x2="420" y2="190"/>
+                    <line x1="80" y1="190" x2="50" y2="260"/>
+                    <line x1="200" y1="190" x2="230" y2="260"/>
+
+                    <!-- Nodes -->
+                    <circle cx="250" cy="40" r="22" fill="rgba(168, 85, 247, 0.3)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="250" y="40">50</text>
+
+                    <circle cx="140" cy="110" r="22" fill="rgba(168, 85, 247, 0.2)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="140" y="110">30</text>
+
+                    <circle cx="360" cy="110" r="22" fill="rgba(168, 85, 247, 0.2)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="360" y="110">70</text>
+
+                    <circle cx="80" cy="190" r="22" fill="rgba(168, 85, 247, 0.12)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="80" y="190">20</text>
+
+                    <circle cx="200" cy="190" r="22" fill="rgba(168, 85, 247, 0.12)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="200" y="190">40</text>
+
+                    <circle cx="300" cy="190" r="22" fill="rgba(168, 85, 247, 0.12)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="300" y="190">60</text>
+
+                    <circle cx="420" cy="190" r="22" fill="rgba(168, 85, 247, 0.12)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="420" y="190">80</text>
+
+                    <circle cx="50" cy="260" r="22" fill="rgba(168, 85, 247, 0.06)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="50" y="260">10</text>
+
+                    <circle cx="230" cy="260" r="22" fill="rgba(168, 85, 247, 0.06)" stroke="#a855f7" stroke-width="2"/>
+                    <text x="230" y="260">45</text>
+
+                    <!-- Labels -->
+                    <text x="170" y="68" fill="#9898b0" font-size="10" font-weight="400">left &lt;</text>
+                    <text x="290" y="68" fill="#9898b0" font-size="10" font-weight="400">right &gt;</text>
+                </svg>
+            </div>
+
+            <p class="desc">
+                A <strong>Binary Search Tree (BST)</strong> is a hierarchical structure where each node has
+                at most <strong>two children</strong>. The <strong>left child</strong> is always smaller and the
+                <strong>right child</strong> is always larger than the parent. This property enables efficient
+                <strong>searching, insertion, and deletion</strong> in O(log n) time on average.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Access</div><div class="value mid">O(log n)</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value mid">O(log n)</div></div>
+                <div class="info-box"><div class="label">Insert</div><div class="value mid">O(log n)</div></div>
+                <div class="info-box"><div class="label">Delete</div><div class="value mid">O(log n)</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag ologn">Search / Insert / Delete — O(log n) avg</span>
+                <span class="op-tag on">Worst case (unbalanced) — O(n)</span>
+            </div>
+        </section>
+
+        <!-- ====== HASH TABLE ====== -->
+        <section class="ds-section" id="hash-table">
+            <h2><span class="icon">🗂️</span> Hash Table</h2>
+            <p class="subtitle">Key-value storage with constant-time lookups</p>
+
+            <div class="diagram">
+                <div class="ht-container">
+                    <div class="ht-function">
+                        <div class="ht-input">"name"</div>
+                        <div class="ht-arrow-down">↓</div>
+                        <div class="ht-hash-box">hash("name") % 7</div>
+                        <div class="ht-arrow-down">↓</div>
+                        <div class="ht-input" style="font-size: 0.8rem;">index = 2</div>
+                    </div>
+
+                    <div style="font-size: 2rem; color: var(--accent-1); align-self: center;">→</div>
+
+                    <div class="ht-table">
+                        <div class="ht-row">
+                            <div class="ht-index">0</div>
+                            <div class="ht-value filled">"age" → 25</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">1</div>
+                            <div class="ht-value empty">empty</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">2</div>
+                            <div class="ht-value filled" style="background: rgba(108, 99, 255, 0.25); border-color: var(--accent-1);">"name" → "Alice"</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">3</div>
+                            <div class="ht-value empty">empty</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">4</div>
+                            <div class="ht-value filled">"city" → "NYC"</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">5</div>
+                            <div class="ht-value empty">empty</div>
+                        </div>
+                        <div class="ht-row">
+                            <div class="ht-index">6</div>
+                            <div class="ht-value filled">"email" → "a@b.c"</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="desc">
+                A <strong>Hash Table</strong> maps <strong>keys</strong> to <strong>values</strong> using a
+                <strong>hash function</strong>. The key is hashed to produce an index into an internal array,
+                allowing <strong>constant-time O(1)</strong> lookups on average. Collisions (two keys mapping to the
+                same index) are handled via chaining or open addressing.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-box"><div class="label">Access</div><div class="value good">O(1) avg</div></div>
+                <div class="info-box"><div class="label">Search</div><div class="value good">O(1) avg</div></div>
+                <div class="info-box"><div class="label">Insert</div><div class="value good">O(1) avg</div></div>
+                <div class="info-box"><div class="label">Delete</div><div class="value good">O(1) avg</div></div>
+            </div>
+
+            <div class="ops-list">
+                <span class="op-tag o1">All Operations — O(1) average</span>
+                <span class="op-tag on">Worst case (collisions) — O(n)</span>
+            </div>
+        </section>
+
+    </div>
+
+    <footer>
+        <p>Data Structures Visual Guide &bull; Understanding the building blocks of efficient programming</p>
+    </footer>
+
+</body>
+</html>

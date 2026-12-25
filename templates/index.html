@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Smith-Waterman Monitor</title>
+    <!-- TailwindCSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .card { background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 1.5rem; }
+    </style>
+</head>
+<body class="text-gray-800 p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8 text-indigo-700">GPU SW Batch Processor Dashboard</h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- GPU Stats -->
+            <div class="card col-span-1 md:col-span-2">
+                <h2 class="text-xl font-semibold mb-4 border-b pb-2">Real-Time GPU Status (Maxwell 4GB Limit)</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500 uppercase">VRAM Usage</p>
+                        <p class="text-2xl font-bold" id="gpu-mem">-- / -- MB</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 mt-2">
+                            <div class="bg-blue-600 h-2.5 rounded-full" id="gpu-mem-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500 uppercase">GPU Utilization</p>
+                        <p class="text-2xl font-bold" id="gpu-util">-- %</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 mt-2">
+                            <div class="bg-green-500 h-2.5 rounded-full" id="gpu-util-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500 uppercase">Temperature</p>
+                        <p class="text-2xl font-bold" id="gpu-temp">-- °C</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="card col-span-1">
+                <h2 class="text-xl font-semibold mb-4 border-b pb-2">Execution Control</h2>
+                <button id="btn-run" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded transition duration-200">
+                    Run Benchmarks
+                </button>
+                <div class="mt-4">
+                    <p class="text-sm text-gray-500 uppercase">Status Log</p>
+                    <div id="status-log" class="bg-gray-900 text-green-400 font-mono text-xs p-3 h-32 overflow-y-auto rounded mt-2">
+                        Ready.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Area -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-center">Latency Comparison (ms)</h2>
+                <canvas id="latencyChart"></canvas>
+            </div>
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-center">Throughput Comparison (GCUPS)</h2>
+                <canvas id="throughputChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ... (Chart initialization and polling logic will go here)
+        let latencyChart, throughputChart;
+
+        function initCharts() {
+            const ctxLat = document.getElementById('latencyChart').getContext('2d');
+            latencyChart = new Chart(ctxLat, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'End-to-End Latency (ms)', data: [], backgroundColor: 'rgba(239, 68, 68, 0.7)' }] },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+
+            const ctxThr = document.getElementById('throughputChart').getContext('2d');
+            throughputChart = new Chart(ctxThr, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'Throughput (GCUPS)', data: [], backgroundColor: 'rgba(16, 185, 129, 0.7)' }] },
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function pollGpuStats() {
+            fetch('/api/gpu_stats')
+                .then(r => r.json())
+                .then(data => {
+                    if(data.error) return;
+                    document.getElementById('gpu-mem').innerText = `${Math.round(data.memory_used_mb)} / ${Math.round(data.memory_total_mb)} MB`;
+                    document.getElementById('gpu-mem-bar').style.width = `${(data.memory_used_mb / data.memory_total_mb) * 100}%`;
+                    document.getElementById('gpu-util').innerText = `${data.gpu_util_percent} %`;
+                    document.getElementById('gpu-util-bar').style.width = `${data.gpu_util_percent}%`;
+                    document.getElementById('gpu-temp').innerText = `${data.temperature_c} °C`;
+                })
+                .catch(e => console.error(e));
+        }
+
+        function pollBenchmarkStatus() {
+            fetch('/api/benchmark_status')
+                .then(r => r.json())
+                .then(data => {
+                    const btn = document.getElementById('btn-run');
+                    if (data.running) {
+                        btn.innerText = "Running...";
+                        btn.classList.add('opacity-50', 'cursor-not-allowed');
+                        btn.disabled = true;
+                    } else {
+                        if(btn.disabled) { // Just finished
+                             updateMetricsCharts();
+                        }
+                        btn.innerText = "Run Benchmarks";
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btn.disabled = false;
+                    }
+                    
+                    const logEl = document.getElementById('status-log');
+                    if(data.logs.length > 0) {
+                       logEl.innerHTML = data.logs.join('<br>');
+                       logEl.scrollTop = logEl.scrollHeight;
+                    }
+                });
+        }
+        
+        function updateMetricsCharts() {
+            fetch('/api/metrics')
+                .then(r => r.json())
+                .then(res => {
+                    if(res.status === 'success') {
+                        const data = res.data;
+                        
+                        latencyChart.data.labels = data.techniques;
+                        latencyChart.data.datasets[0].data = data.latency;
+                        latencyChart.update();
+                        
+                        throughputChart.data.labels = data.techniques;
+                        throughputChart.data.datasets[0].data = data.throughput;
+                        throughputChart.update();
+                    }
+                });
+        }
+
+        document.getElementById('btn-run').addEventListener('click', () => {
+             fetch('/api/run_benchmark', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query_prefix: 'data/processed/query',
+                    target_prefix: 'data/processed/target'
+                })
+             });
+        });
+
+        // Initialize
+        initCharts();
+        setInterval(pollGpuStats, 1000); // 1s
+        setInterval(pollBenchmarkStatus, 2000); // 2s
+        updateMetricsCharts(); // Load initial data if exists
+
+    </script>
+</body>
+</html>
