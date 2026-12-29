@@ -4,14 +4,10 @@
 
 echo "Starting GPU Smith-Waterman Web Dashboard..."
 
-# Check if virtual environment exists
-if [ ! -d "venv" ]; then
-    echo "Error: Virtual environment not found. Please run ./setup.sh first."
-    exit 1
+# Activate virtual environment if present (Colab uses system Python)
+if [ -f "venv/bin/activate" ]; then
+    source venv/bin/activate
 fi
-
-# Activate virtual environment
-source venv/bin/activate
 
 # Run the Flask application
 python3 app.py

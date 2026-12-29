@@ -8,14 +8,18 @@ echo "Setting up GPU Smith-Waterman Project..."
 echo "Creating directories..."
 mkdir -p build data/raw data/processed static templates src include
 
-# 2. Setup Python Virtual Environment
+# 2. Setup Python Virtual Environment (optional; falls back to system Python on Colab)
 echo "Setting up Python virtual environment..."
 if [ ! -d "venv" ]; then
-    python3 -m venv venv
+    if ! python3 -m venv venv 2>/dev/null; then
+        echo "Warning: python3-venv unavailable (common on Google Colab); using system Python."
+        rm -rf venv
+    fi
 fi
 
-# Activate virtual environment
-source venv/bin/activate
+if [ -f "venv/bin/activate" ]; then
+    source venv/bin/activate
+fi
 
 # 3. Install Python Dependencies
 echo "Installing Python dependencies..."
