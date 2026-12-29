@@ -8,11 +8,14 @@ Usage:
 
 import argparse
 import os
+import sys
 import numpy as np
-import resource
 
 def set_memory_limit(limit_gb=15):
-    """Set a maximum memory usage limit."""
+    """Set a maximum memory usage limit (POSIX only)."""
+    if sys.platform == "win32":
+        return
+    import resource
     limit_bytes = int(limit_gb * 1024 * 1024 * 1024)
     soft, hard = resource.getrlimit(resource.RLIMIT_AS)
     resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, hard))

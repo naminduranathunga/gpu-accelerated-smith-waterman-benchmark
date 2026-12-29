@@ -33,16 +33,19 @@ def analyze(csv_file, out_dir):
     plt.savefig(os.path.join(out_dir, 'throughput_comparison.png'))
     plt.close()
     
-    # 3. Kernel vs Transfer Time Breakdown
-    # Assuming Transfer Time in the CSV is total (H2D + D2H)
+    # 3. Kernel vs Transfer Time vs End-to-End Latency (Grouped Bar Chart)
+    # Grouped bars avoid implying Latency == Kernel + Transfer when async stages overlap
+    x = range(len(df['Technique']))
+    width = 0.25
     plt.figure(figsize=(10, 6))
-    plt.bar(df['Technique'], df['KernelTime_ms'], label='Kernel Execution', color='royalblue')
-    plt.bar(df['Technique'], df['TransferTime_ms'], bottom=df['KernelTime_ms'], label='Data Transfer', color='lightsteelblue')
-    plt.title('Execution Time Breakdown')
+    plt.bar([i - width for i in x], df['KernelTime_ms'], width=width, label='Kernel Execution', color='royalblue')
+    plt.bar(x, df['TransferTime_ms'], width=width, label='Data Transfer (H2D + D2H)', color='lightsteelblue')
+    plt.bar([i + width for i in x], df['Latency_ms'], width=width, label='End-to-End Latency', color='coral')
+    plt.title('Execution Time Breakdown (Overlapped Pipelines)')
     plt.ylabel('Time (ms)')
     plt.xlabel('Memory Transfer Technique')
+    plt.xticks(list(x), df['Technique'], rotation=45)
     plt.legend()
-    plt.xticks(rotation=45)
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, 'time_breakdown.png'))
     plt.close()

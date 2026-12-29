@@ -4,6 +4,7 @@
 #include <cuda_runtime.h>
 #include <cstdint>
 #include <iostream>
+#include <vector>
 
 #define CHECK_CUDA(call)                                                 \
     do {                                                                 \
@@ -14,6 +15,29 @@
             exit(EXIT_FAILURE);                                          \
         }                                                                \
     } while (0)
+
+// Timing results returned by each benchmark runner
+struct BenchmarkTiming {
+    double transfer_time_ms = 0.0;
+    double kernel_time_ms = 0.0;
+    double latency_ms = 0.0;
+};
+
+// Read-only view of preprocessed sequences and all-vs-all pair layout
+struct SequenceDataset {
+    const int8_t* q_data;
+    const int32_t* q_len;
+    const int64_t* q_off;
+    size_t num_queries;
+
+    const int8_t* t_data;
+    const int32_t* t_len;
+    const int64_t* t_off;
+    size_t num_targets;
+
+    size_t total_pairs;
+    size_t batch_size;
+};
 
 // Represents a single batch of sequences on the Device
 struct StreamBuffer {
@@ -30,18 +54,24 @@ struct StreamBuffer {
     // 3. Results Buffer
     int32_t* d_alignment_scores;
 
-    // 4. Asynchronous Control Elements
+    // 4. Asynchronous Control & Timing Elements
     cudaStream_t stream;
     cudaEvent_t compute_finished_event;
-    
-    // Limits
+    cudaEvent_t h2d_start_event;
+    cudaEvent_t kernel_start_event;
+    cudaEvent_t d2h_finished_event;
+
+    // Active batch counts
     size_t num_pairs;
     size_t total_query_elements;
     size_t total_target_elements;
 
     void initSync() {
-       CHECK_CUDA(cudaStreamCreate(&stream));
-       CHECK_CUDA(cudaEventCreate(&compute_finished_event));
+        CHECK_CUDA(cudaStreamCreate(&stream));
+        CHECK_CUDA(cudaEventCreate(&compute_finished_event));
+        CHECK_CUDA(cudaEventCreate(&h2d_start_event));
+        CHECK_CUDA(cudaEventCreate(&kernel_start_event));
+        CHECK_CUDA(cudaEventCreate(&d2h_finished_event));
     }
 };
 
@@ -54,7 +84,7 @@ struct HostBuffer {
     int32_t* h_query_offsets;
     int32_t* h_target_offsets;
     int32_t* h_alignment_scores;
-    
+
     size_t num_pairs;
     size_t total_query_elements;
     size_t total_target_elements;
@@ -69,13 +99,13 @@ struct UnifiedBuffer {
     int32_t* query_offsets;
     int32_t* target_offsets;
     int32_t* alignment_scores;
-    
+
     size_t num_pairs;
     size_t total_query_elements;
     size_t total_target_elements;
 };
 
-// Functions to allocate and free these buffers
+// Allocation and deallocation
 void allocateDeviceBuffer(StreamBuffer& buf, size_t pairs, size_t max_q_elems, size_t max_t_elems);
 void freeDeviceBuffer(StreamBuffer& buf);
 
@@ -84,5 +114,18 @@ void freeHostPinnedBuffer(HostBuffer& buf);
 
 void allocateUnifiedBuffer(UnifiedBuffer& buf, size_t pairs, size_t max_q_elems, size_t max_t_elems);
 void freeUnifiedBuffer(UnifiedBuffer& buf);
+
+// Batch packing and shared CUDA transfer/launch helpers
+void packBatchHost(const SequenceDataset& ds, size_t batch_idx, HostBuffer& hb);
+void packBatchUnified(const SequenceDataset& ds, size_t batch_idx, UnifiedBuffer& ub);
+void copyBatchH2DAsync(const HostBuffer& hb, StreamBuffer& db);
+void copyBatchD2HAsync(HostBuffer& hb, StreamBuffer& db);
+void launchSWKernel(StreamBuffer& db, int32_t num_pairs, cudaStream_t stream = 0);
+BenchmarkTiming runPipelinedRing(const SequenceDataset& ds,
+                                 HostBuffer* host_bufs,
+                                 StreamBuffer* device_bufs,
+                                 int num_batches,
+                                 int pool_size,
+                                 std::vector<int32_t>& scores_out);
 
 #endif
